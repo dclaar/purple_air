@@ -7,6 +7,9 @@ try:
 except ImportError:
   import m5stickc as hardware
 
+import usyslog
+import local_logging
+
 # If you don't like the "marching ants" chaser, set to False.
 CHASER = True
 FORGETFUL_USER_MINUTES = 2
@@ -368,6 +371,18 @@ class AQI():
     self.corrections = Correction(
         self.hw, self.interface, self.defaults.Get('correction_index', 0))
     self.hw.CheckWifi()
+    aqi = 0
+    color = hardware.RED
+    text_color = hardware.BLACK
+    chase_color = hardware.BLACK
+    sys_logger = self.defaults.Get('syslogger', None)
+    if sys_logger:
+      logging = usyslog.UDPClient(ip='192.168.2.111', my_ip=self.hw.MyIP())
+      print('Using syslog')
+    else:
+      logging = local_logging.Logger('AQI')
+      print('Using local logging')
+    logging.info('Starting AQI Run')
 
     while True:
       if not self.loop_count:
@@ -377,11 +392,15 @@ class AQI():
         except Error as e:
           # Show the error and wait a bit, then re-show previous AQI.
           print('GetData raised: %r' % e)
-          self.hw.ShowError(e)
-          self.hw.WaitMS(5000)
+          logging.error('GetData raised: %r' % e)
+          # self.hw.ShowError(e)
+          # self.hw.WaitMS(5000)
           self.corrections.DisplayAQI(self.aqi, self.color, self.text_color)
+          chase_color = hardware.RED
         else:
           aqi, color, text_color = self.corrections.GetAqiAndColor()
+          logging.info('aqi=%s' % aqi)
+          chase_color = text_color
           if not self.aqi or not self.color or self.aqi != aqi or self.color != color:
             # AQI changed: Update display.
             self.aqi = aqi
@@ -394,7 +413,7 @@ class AQI():
         self.heart_beat = not self.heart_beat
       if (self.loop_count % ORIENTATION_CHECK_POINT) == 0:
         if CHASER:
-          self.hw.Chase(self.text_color, self.color)
+          self.hw.Chase(chase_color, self.color)
         if self.hw.SetOrientation():
           self.corrections.DisplayAQI(self.aqi, self.color, self.text_color)
 

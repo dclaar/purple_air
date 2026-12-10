@@ -2,6 +2,7 @@
 from m5stack import *
 from m5ui import *
 from uiflow import *
+from machine import WDT
 import imu
 import sys
 import wifiCfg
@@ -59,6 +60,8 @@ class Hardware():
     self.new_chase = []
     lcd.fill(BLACK)
     self.SetOrientation()
+    self.my_ip = None
+    self.wdt = WDT(timeout=5 * 60 * 1000)
 
   def Arc(self, *a, **kw):
     lcd.arc(*a, **kw)
@@ -169,6 +172,7 @@ class Hardware():
     lcd.triangle(140, 9, 148, 21, 157, 9, color, color)
     lcd.arc(144, 9, 5, 5, 270, 90, color, color)
     lcd.arc(153, 9, 5, 5, 270, 90, color, color)
+    self.wdt.feed()
 
   def ShowError(self, error):
     """Show an error message against a red background.
@@ -229,6 +233,11 @@ class Hardware():
     if not (wifiCfg.wlan_sta.isconnected()):
       wifiCfg.doConnect(self.ssid, self.password)
       self.ShowError('WiFi connected')
+
+  def MyIP(self):
+    if not self.my_ip:
+      self.my_ip = wifiCfg.wlan_sta.ifconfig()[0]
+    return self.my_ip
 
   def GetURI(self, url):
     """Get data from the given URI.

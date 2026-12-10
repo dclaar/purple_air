@@ -1,4 +1,5 @@
 import math
+import socket
 import sys
 import time
 import traceback
@@ -48,6 +49,7 @@ class Hardware():
     self.old_chase = []
     self.new_chase = []
     self.ResetScreen()
+    self.my_ip = None
 
   def Arc(self, x, y, r, unused_thick, start, end, color, fillcolor=None):
     pygame.draw.arc(self.screen, color, [x-r, y-r, 2*r, 2*r],
@@ -211,6 +213,14 @@ class Hardware():
 
   def CheckWifi(self):
     pass
+
+  def MyIP(self):
+    if not self.my_ip:
+      s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+      s.connect(("8.8.8.8", 80))
+      self.my_ip = (s.getsockname()[0])
+      s.close()
+    return self.my_ip
 
   def GetURI(self, url):
     """Get data from the given URI.

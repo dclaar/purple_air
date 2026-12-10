@@ -35,9 +35,9 @@ class PurpleWeb():
 
 def main():
   """Main loop. Runs forever."""
-  interface = PurpleWeb()
-  my_aqi = aqi.AQI(interface)
   while True:
+    interface = PurpleWeb()
+    my_aqi = aqi.AQI(interface)
     try:
       my_aqi.Run()
     except Exception as e:

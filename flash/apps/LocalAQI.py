@@ -16,7 +16,7 @@ class PurpleLocal():
     self.pm2_5_atm = None
     self.pm2_5_cf_1 = None
     self.humidity = None
-    self.seconds_between = 10
+    self.seconds_between = 15
 
   def dict_to_data(self, data):
     """Extract device's specific data to known variables.
@@ -39,9 +39,9 @@ class PurpleLocal():
 
 def main():
   """Main loop. Runs forever."""
-  interface = PurpleLocal()
-  my_aqi = aqi.AQI(interface)
   while True:
+    interface = PurpleLocal()
+    my_aqi = aqi.AQI(interface)
     try:
       my_aqi.Run()
     except Exception as e:

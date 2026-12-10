@@ -1,4 +1,5 @@
-import usocket
+import select
+import socket
 
 class Response:
 
@@ -51,14 +52,14 @@ def request(method, url, data=None, json=None, headers={}, stream=None):
         host, port = host.split(":", 1)
         port = int(port)
 
-    ai = usocket.getaddrinfo(host, port, 0, usocket.SOCK_STREAM)
+    ai = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
     ai = ai[0]
 
-    s = usocket.socket(ai[0], ai[1], ai[2])
+    s = socket.socket(ai[0], ai[1], ai[2])
     try:
         # TODO https://docs.micropython.org/en/latest/library/usocket.html
         # Use uselect.poll() instead of settimeout.
-        s.settimeout(10)
+        # s.settimeout(20)
         s.connect(ai[-1])
         if proto == "https:":
             s = ussl.wrap_socket(s, server_hostname=host)
@@ -82,6 +83,11 @@ def request(method, url, data=None, json=None, headers={}, stream=None):
         if data:
             s.write(data)
 
+        poller = select.poll()
+        poller.register(s, select.POLLIN)
+        res = poller.poll(20000)
+        if not res:
+          raise OSError('timeout')
         l = s.readline()
         l_split = l.split(None, 2)
         try:
